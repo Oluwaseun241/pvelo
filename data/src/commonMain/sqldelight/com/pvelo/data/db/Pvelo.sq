@@ -1,0 +1,37 @@
+CREATE TABLE compression_history (
+  id TEXT NOT NULL PRIMARY KEY,
+  original_path TEXT NOT NULL,
+  output_path TEXT NOT NULL,
+  original_size_bytes INTEGER NOT NULL,
+  compressed_size_bytes INTEGER NOT NULL,
+  category TEXT NOT NULL,
+  preset TEXT NOT NULL,
+  created_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE TABLE app_preferences (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+selectAllHistory:
+SELECT *
+FROM compression_history
+ORDER BY created_at_epoch_ms DESC;
+
+insertHistory:
+INSERT OR REPLACE INTO compression_history(
+  id, original_path, output_path, original_size_bytes, compressed_size_bytes, category, preset, created_at_epoch_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+clearHistory:
+DELETE FROM compression_history;
+
+getPreference:
+SELECT value FROM app_preferences WHERE key = ?;
+
+setPreference:
+INSERT OR REPLACE INTO app_preferences(key, value) VALUES (?, ?);
+
+deletePreference:
+DELETE FROM app_preferences WHERE key = ?;

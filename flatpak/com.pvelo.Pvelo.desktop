@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pvelo
+Comment=Offline file compression
+Exec=pvelo %F
+Icon=com.pvelo.Pvelo
+Terminal=false
+Categories=Utility;Compression;
+StartupWMClass=Pvelo
+MimeType=inode/directory;
+X-Flatpak=com.pvelo.Pvelo

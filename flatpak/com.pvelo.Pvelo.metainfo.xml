@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.pvelo.Pvelo</id>
+  <name>Pvelo</name>
+  <summary>Offline file compression</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description>
+    <p>
+      Pvelo compresses images, PDFs, ZIP archives, Office documents, and video
+      entirely on your device. Nothing is uploaded.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.pvelo.Pvelo.desktop</launchable>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
+</component>

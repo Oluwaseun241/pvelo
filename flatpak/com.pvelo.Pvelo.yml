@@ -1,0 +1,56 @@
+# Flatpak manifest for Pvelo (prebuilt AppImage / AppDir payload).
+#
+# 1) Build the Linux AppImage first:
+#      ./scripts/build-appimage.sh
+#    Optional: ./scripts/vendor-ffmpeg.sh   # bundles ffmpeg into the AppImage
+# 2) Build & install the Flatpak (needs flatpak-builder):
+#      ./scripts/build-flatpak.sh
+#
+# Video: prefers org.freedesktop.Platform.ffmpeg-full when available;
+# otherwise uses a vendored ffmpeg inside the app payload.
+
+app-id: com.pvelo.Pvelo
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: pvelo
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+  - --filesystem=xdg-download
+  - --env=JAVA_TOOL_OPTIONS=-Djava.awt.headless=false
+
+add-extensions:
+  org.freedesktop.Platform.ffmpeg-full:
+    directory: lib/ffmpeg
+    version: '24.08'
+    add-ld-path: .
+
+modules:
+  - name: pvelo
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/pvelo /app/bin /app/share/applications /app/share/icons/hicolor/256x256/apps /app/share/metainfo /app/lib/ffmpeg
+      - cp -a appdir/. /app/lib/pvelo/
+      - install -Dm755 pvelo-wrapper.sh /app/bin/pvelo
+      - install -Dm644 com.pvelo.Pvelo.desktop /app/share/applications/com.pvelo.Pvelo.desktop
+      - install -Dm644 com.pvelo.Pvelo.metainfo.xml /app/share/metainfo/com.pvelo.Pvelo.metainfo.xml
+      - |
+        if [ -f /app/lib/pvelo/pvelo.png ]; then
+          install -Dm644 /app/lib/pvelo/pvelo.png /app/share/icons/hicolor/256x256/apps/com.pvelo.Pvelo.png
+        elif [ -f /app/lib/pvelo/usr/share/icons/hicolor/256x256/apps/pvelo.png ]; then
+          install -Dm644 /app/lib/pvelo/usr/share/icons/hicolor/256x256/apps/pvelo.png /app/share/icons/hicolor/256x256/apps/com.pvelo.Pvelo.png
+        fi
+    sources:
+      - type: dir
+        path: appdir
+      - type: file
+        path: pvelo-wrapper.sh
+      - type: file
+        path: com.pvelo.Pvelo.desktop
+      - type: file
+        path: com.pvelo.Pvelo.metainfo.xml

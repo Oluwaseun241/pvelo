@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Assemble Flatpak from the Linux AppImage (or Compose AppDir).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+if ! command -v flatpak-builder >/dev/null 2>&1; then
+  echo "flatpak-builder is required (e.g. sudo dnf install flatpak-builder)." >&2
+  exit 1
+fi
+
+APPIMAGE="$ROOT/desktopApp/build/compose/binaries/main/appimage/Pvelo-x86_64.AppImage"
+APP_DIST="$ROOT/desktopApp/build/compose/binaries/main/app/Pvelo"
+FLATPAK_DIR="$ROOT/flatpak"
+APPDIR="$FLATPAK_DIR/appdir"
+
+if [[ ! -x "$APPIMAGE" && ! -x "$APP_DIST/bin/Pvelo" ]]; then
+  echo "==> No AppImage/distributable found — building AppImage first"
+  "$ROOT/scripts/build-appimage.sh"
+fi
+
+rm -rf "$APPDIR"
+mkdir -p "$APPDIR"
+
+if [[ -x "$APPIMAGE" ]]; then
+  echo "==> Extracting AppImage into flatpak/appdir"
+  EXTRACT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pvelo-flatpak-extract.XXXXXX")"
+  cleanup() { rm -rf "$EXTRACT_DIR"; }
+  trap cleanup EXIT
+  (
+    cd "$EXTRACT_DIR"
+    export APPIMAGELAUNCHER_DISABLE=1
+    # Prefer extract-and-run layout without executing the full app.
+    if APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE" --appimage-extract >/dev/null 2>&1; then
+      cp -a squashfs-root/. "$APPDIR/"
+    else
+      # AppImageLauncher/binfmt can reject --appimage-extract; unsquash at type2 offset.
+      RUNTIME="$ROOT/tools/runtime-x86_64"
+      if [[ -s "$RUNTIME" ]] && command -v unsquashfs >/dev/null 2>&1; then
+        echo "==> Extracting AppImage via unsquashfs at runtime offset"
+        unsquashfs -o "$(stat -c%s "$RUNTIME")" -d squashfs-root -no-xattrs "$APPIMAGE" >/dev/null
+        cp -a squashfs-root/. "$APPDIR/"
+      elif [[ -x "$APP_DIST/bin/Pvelo" ]]; then
+        echo "Could not extract AppImage; falling back to Compose distributable." >&2
+        cp -a "$APP_DIST/." "$APPDIR/"
+      else
+        echo "Could not extract AppImage and no Compose distributable found." >&2
+        exit 1
+      fi
+    fi
+  )
+else
+  echo "==> Copying Compose distributable into flatpak/appdir"
+  cp -a "$APP_DIST/." "$APPDIR/"
+fi
+
+chmod +x "$FLATPAK_DIR/pvelo-wrapper.sh"
+
+BUILD_DIR="$ROOT/build/flatpak"
+REPO_DIR="$ROOT/build/flatpak-repo"
+rm -rf "$BUILD_DIR"
+mkdir -p "$BUILD_DIR" "$REPO_DIR"
+
+echo "==> flatpak-builder"
+flatpak-builder --force-clean --user --repo="$REPO_DIR" "$BUILD_DIR" "$FLATPAK_DIR/com.pvelo.Pvelo.yml"
+
+echo "==> Installing for current user"
+flatpak --user remote-add --no-gpg-verify --if-not-exists pvelo-local "$REPO_DIR" || true
+flatpak --user install -y pvelo-local com.pvelo.Pvelo || \
+  flatpak --user update -y com.pvelo.Pvelo
+
+echo
+echo "Run with: flatpak run com.pvelo.Pvelo"
+echo "Optional video extension: flatpak install org.freedesktop.Platform.ffmpeg-full//24.08"
