@@ -47,8 +47,14 @@ fun PveloBrandMark(
             Column {
                 Text(
                     text = "Pvelo",
-                    style = MaterialTheme.typography.displayLarge,
+                    style = if (logoSize <= 52.dp) {
+                        MaterialTheme.typography.headlineMedium
+                    } else {
+                        MaterialTheme.typography.displayLarge
+                    },
                     color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Spacer(Modifier.height(6.dp))

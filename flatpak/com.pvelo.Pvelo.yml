@@ -46,8 +46,10 @@ modules:
           install -Dm644 /app/lib/pvelo/usr/share/icons/hicolor/256x256/apps/pvelo.png /app/share/icons/hicolor/256x256/apps/com.pvelo.Pvelo.png
         fi
     sources:
+      # dest keeps the AppDir tree as appdir/ so build-commands can cp -a appdir/.
       - type: dir
         path: appdir
+        dest: appdir
       - type: file
         path: pvelo-wrapper.sh
       - type: file
