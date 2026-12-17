@@ -87,7 +87,7 @@ fun AppSettingsScreen(
             Text("PRIVACY", style = MaterialTheme.typography.labelLarge, color = accent)
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Pvelo has no network permission. Files never leave this device.",
+                text = "Pvelo has no network permission. Files never leave this device. See docs/PRIVACY.md for the full policy.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = muted,
             )

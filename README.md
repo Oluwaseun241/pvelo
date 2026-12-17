@@ -1,6 +1,12 @@
 # Pvelo
 
-Offline-first file compression for Android, iOS, and Desktop (Windows / Linux / macOS), built with **Kotlin Multiplatform** and **Compose Multiplatform**.
+Offline-first file compression for **Linux** and **Android**, built with Kotlin
+Multiplatform and Compose Multiplatform.
+
+> **Public beta status:** Linux AppImage + Flatpak are the supported desktop
+> channels. Android release packaging is available; Play Store listing is not
+> published yet. iOS / macOS / Windows hosts exist in the tree but are **not**
+> part of this launch.
 
 ## Modules
 
@@ -12,18 +18,20 @@ Offline-first file compression for Android, iOS, and Desktop (Windows / Linux / 
 | `shared` | Compose UI + navigation + platform wiring |
 | `androidApp` | Android entry |
 | `desktopApp` | Compose Desktop entry |
-| `iosApp` | Xcode / SwiftUI host notes |
+| `iosApp` | Experimental iOS notes (not shipping) |
 
-Package root: `com.pvelo`
+Package / application ids: `com.pvelo.*` (Android app id `com.pvelo.app`)
+
+Version: see [`version.properties`](version.properties) · changelog: [`CHANGELOG.md`](CHANGELOG.md)
 
 ## Prerequisites
 
-- JDK **17 or 21** (avoid atypical version strings like `25.0.5.1` until Kotlin supports them)
+- JDK **17 or 21**
 - Android SDK (for `androidApp`)
-- Xcode + macOS (for iOS framework / app)
 - Optional: **ffmpeg** for Desktop video (system install or vendored — see packaging)
 
-If Gradle fails on startup with `IllegalArgumentException: 25.0.5.1`, set JDK 17 in `gradle.properties`:
+If Gradle fails on startup with an unsupported JDK version string, set JDK 17 in
+`gradle.properties`:
 
 ```properties
 org.gradle.java.home=/path/to/jdk-17
@@ -32,86 +40,77 @@ org.gradle.java.home=/path/to/jdk-17
 ## Run
 
 ```bash
-# Desktop
+# Desktop (shows Demo files for local smoke)
 ./gradlew :desktopApp:run
 
-# Android debug APK / install
+# Android debug
 ./gradlew :androidApp:assembleDebug
 ./gradlew :androidApp:installDebug
 ```
 
-iOS: see [iosApp/README.md](iosApp/README.md). Native targets are disabled automatically on Linux.
-
-### Desktop packaging
+### Desktop packaging (Linux public beta)
 
 ```bash
 # Optional: download static ffmpeg into tools/ffmpeg (bundled into AppImage)
 ./scripts/vendor-ffmpeg.sh
 
-# AppImage (Linux)
+# AppImage
 ./scripts/build-appimage.sh
 
-# Unpacked app + uber-jar
-./gradlew :desktopApp:createDistributable :desktopApp:packageUberJarForCurrentOS
-
-# All-in-one helper (distributable, uber-jar attempt, AppImage)
-./scripts/package-desktop.sh
-
-# Flatpak (needs flatpak-builder; uses the AppImage/distributable)
+# Flatpak (host flatpak-builder or Flathub org.flatpak.Builder)
 ./scripts/build-flatpak.sh
+flatpak run com.pvelo.Pvelo
 ```
 
-AppImage output: `desktopApp/build/compose/binaries/main/appimage/Pvelo-x86_64.AppImage`  
-Safe launcher (bypasses AppImageLauncher): `desktopApp/build/compose/binaries/main/appimage/run-pvelo.sh`  
-Or: `./scripts/run-appimage.sh`
+AppImage: `desktopApp/build/compose/binaries/main/appimage/Pvelo-x86_64.AppImage`  
+Safe launcher: `./scripts/run-appimage.sh` (or `run-pvelo.sh` next to the AppImage)
 
-If double-click shows **Failed to register AppImage in system via libappimage**, your system AppImageLauncher cannot integrate this image. Use the safe launcher above (sets `APPIMAGELAUNCHER_DISABLE=1`), or run:
+If AppImageLauncher fails to register the image:
 
 ```bash
 APPIMAGELAUNCHER_DISABLE=1 ./desktopApp/build/compose/binaries/main/appimage/Pvelo-x86_64.AppImage
 ```
 
-Unpacked app: `desktopApp/build/compose/binaries/main/app/Pvelo/bin/Pvelo`  
-Uber-jar: under `desktopApp/build/compose/jars/`  
-Flatpak id: `com.pvelo.Pvelo` (`flatpak run com.pvelo.Pvelo`)
+**ffmpeg resolution:** `PVELO_FFMPEG` → bundled AppImage/`tools/ffmpeg` → Flatpak
+codecs / vendored binary → system `PATH`.
 
-Native installers (`packageDeb` / Dmg / Msi) need a JDK whose `jpackage` supports that type — some Temurin builds only support `app-image`.
+### Android release hooks
 
-**ffmpeg resolution order:** `PVELO_FFMPEG` → bundled AppImage/`tools/ffmpeg` binary → Flatpak `ffmpeg-full` extension → system `PATH`.
+```bash
+# Unsigned/local release assemble (or signed when env keystore is set)
+export PVELO_STORE_FILE=/path/to/keystore.jks
+export PVELO_STORE_PASSWORD=…
+export PVELO_KEY_ALIAS=…
+export PVELO_KEY_PASSWORD=…
+./gradlew :androidApp:assembleRelease
+# Play upload later: :androidApp:bundleRelease
+```
 
 ## Shell flow
 
-1. **Home** — add files (native picker on Desktop/Android/iOS) or load demo files; merge PDFs/images when eligible  
-2. **Compress** — presets with measured size probe, type-aware options  
-3. **Settings** — theme  
-4. **Progress** — batch jobs with cancel  
-5. **Results** — output paths and status  
-6. **History** — SQLDelight-backed local log  
+1. **Home** — add files (native picker); Demo files only in debug / `./gradlew :desktopApp:run`
+2. **Compress** — presets, optional Measure exact size, type-aware options
+3. **Settings** — theme
+4. **Progress** / **Results** / **History** — local only
 
 ### Compression engines
 
-- **Images** — JPEG/PNG/WebP recompression + optional downscale; Desktop HEIC/AVIF via `heif-convert` / ImageMagick / ffmpeg helpers  
-- **ZIP** — Deflate packaging / recompression  
-- **PDF** — embedded image recompression + metadata strip (PDFBox); merge PDFs/images → one PDF  
-- **Video** — Desktop ffmpeg (auto encoder); Android Media3 Transformer; iOS AVAssetExportSession  
-- **Office** — DOCX/PPTX/XLSX embedded-media recompression  
-- **Custom preset** — target size (MB) with iterative tighten-down  
-- **Output options** — image JPEG/PNG/WebP, video MP4/WebM, optional strip-audio  
+- **Images** — JPEG/PNG/WebP (+ Desktop HEIC helpers when available)
+- **ZIP** — Deflate packaging / recompression
+- **PDF** — embedded image recompression + merge PDFs/images → one PDF
+- **Video** — Desktop ffmpeg; Android Media3 Transformer
+- **Office** — DOCX/PPTX/XLSX embedded-media recompression
 
-Desktop file picking prefers **native dialogs** (`kdialog` on KDE, `zenity` elsewhere), with a FlatLaf Swing fallback. Cancel closes a single dialog (no cascade). Video progress uses real ffmpeg/`ffprobe` timing when available.
+Outputs land under the platform output directory (`~/Pvelo/output` on Desktop).
+Originals are never modified.
 
-Desktop also supports **drag-and-drop** onto the home screen and **Open folder** from Results.
+## Privacy & license
 
-Outputs land under the platform output directory (`~/Pvelo/output` on Desktop). Originals are never modified. Use **Demo files** for a quick smoke test (image + PDF + zip + video when `ffmpeg` is available).
-
-## Privacy
-
-- No internet permission on Android  
-- No account / cloud upload  
-- All processing is local  
+- [Privacy policy](docs/PRIVACY.md) — processing is local; no Pvelo cloud upload
+- [LICENSE](LICENSE) — proprietary; personal / internal use of binaries
 
 ## Platform notes
 
-- **iOS** — UIDocumentPicker for Add files; UIImage (incl. HEIC), ZIP, PDFKit, Office media rewrite, AVAssetExportSession video (build on macOS)  
-- **Android** — ImageDecoder for HEIC/HEIF/AVIF where the device supports it  
-- **Desktop** — ImageIO plus optional native helpers for HEIC/AVIF; ffmpeg for video  
+- **Linux** — AppImage + Flatpak (Freedesktop 25.08); drag-and-drop; native pickers
+- **Android** — ImageDecoder for HEIC/HEIF/AVIF where the device supports it; Auto Backup disabled
+- **iOS / macOS / Windows** — experimental / not in this public beta

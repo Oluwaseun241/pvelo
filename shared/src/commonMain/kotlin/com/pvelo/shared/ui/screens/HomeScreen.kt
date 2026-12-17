@@ -123,12 +123,14 @@ fun HomeScreen(
                             enabled = !isImporting,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        PveloSecondaryButton(
-                            text = "Demo files",
-                            onClick = filePicker::addDemoFiles,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !isImporting,
-                        )
+                        if (PlatformFeatures.showDemoFiles) {
+                            PveloSecondaryButton(
+                                text = "Demo files",
+                                onClick = filePicker::addDemoFiles,
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !isImporting,
+                            )
+                        }
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -137,11 +139,13 @@ fun HomeScreen(
                             onClick = filePicker::launch,
                             enabled = !isImporting,
                         )
-                        PveloSecondaryButton(
-                            text = "Demo files",
-                            onClick = filePicker::addDemoFiles,
-                            enabled = !isImporting,
-                        )
+                        if (PlatformFeatures.showDemoFiles) {
+                            PveloSecondaryButton(
+                                text = "Demo files",
+                                onClick = filePicker::addDemoFiles,
+                                enabled = !isImporting,
+                            )
+                        }
                     }
                 }
 
@@ -197,10 +201,15 @@ fun HomeScreen(
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    text = if (PlatformFeatures.supportsFileDrop) {
-                                        "Images, PDFs, ZIP, and video. Drag & drop, Add files, or Demo files."
-                                    } else {
-                                        "Images, PDFs, ZIP, and video. Tap Add files or try Demo files."
+                                    text = when {
+                                        PlatformFeatures.supportsFileDrop && PlatformFeatures.showDemoFiles ->
+                                            "Images, PDFs, ZIP, and video. Drag & drop, Add files, or Demo files."
+                                        PlatformFeatures.supportsFileDrop ->
+                                            "Images, PDFs, ZIP, and video. Drag & drop or Add files."
+                                        PlatformFeatures.showDemoFiles ->
+                                            "Images, PDFs, ZIP, and video. Tap Add files or try Demo files."
+                                        else ->
+                                            "Images, PDFs, ZIP, and video. Tap Add files to get started."
                                     },
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = muted,

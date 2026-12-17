@@ -93,9 +93,10 @@ run_builder "$BUILD_DIR" "$REPO_DIR" "$FLATPAK_DIR/com.pvelo.Pvelo.yml"
 echo "==> Installing for current user"
 flatpak --user remote-delete --force pvelo-local 2>/dev/null || true
 flatpak --user remote-add --no-gpg-verify --if-not-exists pvelo-local "$REPO_DIR"
-flatpak --user install -y pvelo-local com.pvelo.Pvelo || \
-  flatpak --user update -y com.pvelo.Pvelo
+# Always reinstall so finish-args / runtime bumps replace a prior local build.
+flatpak --user uninstall -y com.pvelo.Pvelo 2>/dev/null || true
+flatpak --user install -y pvelo-local com.pvelo.Pvelo
 
 echo
 echo "Run with: flatpak run com.pvelo.Pvelo"
-echo "Optional video extension: flatpak install org.freedesktop.Platform.ffmpeg-full//24.08"
+echo "Video codecs: org.freedesktop.Platform.codecs-extra//25.08 (usually auto with the runtime)"

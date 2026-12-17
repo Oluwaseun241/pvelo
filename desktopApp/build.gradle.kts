@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -5,6 +6,11 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
 }
+
+val versionProps = Properties().apply {
+    rootProject.file("version.properties").inputStream().use { load(it) }
+}
+val appVersionName = versionProps.getProperty("VERSION_NAME", "1.0.0")
 
 kotlin {
     jvm()
@@ -26,9 +32,10 @@ compose.desktop {
         nativeDistributions {
             // Deb/Msi/Dmg require a jpackage that supports those types on the build JDK.
             // createDistributable / packageUberJar always work; packageDeb may fail on some Temurin builds.
+            // Public beta ships Linux AppImage/Flatpak; other formats are experimental.
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Pvelo"
-            packageVersion = "1.0.0"
+            packageVersion = appVersionName
             description = "Offline file compression"
             copyright = "© 2026 Pvelo"
             vendor = "Pvelo"
@@ -44,10 +51,10 @@ compose.desktop {
 
             linux {
                 packageName = "pvelo"
-                debMaintainer = "pvelo@localhost"
+                debMaintainer = "hello@pvelo.app"
                 menuGroup = "Utility"
                 appCategory = "Utility"
-                debPackageVersion = "1.0.0"
+                debPackageVersion = appVersionName
                 iconFile.set(project.file("icons/pvelo.png"))
             }
 
@@ -63,5 +70,12 @@ compose.desktop {
                 iconFile.set(project.file("icons/pvelo.png"))
             }
         }
+    }
+}
+
+// Local `run` keeps Demo files; packaged AppImage/Flatpak omit -Dpvelo.showDemo.
+afterEvaluate {
+    tasks.named<JavaExec>("run") {
+        systemProperty("pvelo.showDemo", "true")
     }
 }

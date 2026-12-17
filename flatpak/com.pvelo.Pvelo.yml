@@ -3,15 +3,15 @@
 # 1) Build the Linux AppImage first:
 #      ./scripts/build-appimage.sh
 #    Optional: ./scripts/vendor-ffmpeg.sh   # bundles ffmpeg into the AppImage
-# 2) Build & install the Flatpak (needs flatpak-builder):
+# 2) Build & install the Flatpak (needs flatpak-builder or org.flatpak.Builder):
 #      ./scripts/build-flatpak.sh
 #
-# Video: prefers org.freedesktop.Platform.ffmpeg-full when available;
-# otherwise uses a vendored ffmpeg inside the app payload.
+# Video: prefer a vendored ffmpeg inside the app payload. Freedesktop 25.08+
+# ships codecs via the codecs-extra runtime extension (auto-installed).
 
 app-id: com.pvelo.Pvelo
 runtime: org.freedesktop.Platform
-runtime-version: '24.08'
+runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
 command: pvelo
 
@@ -20,15 +20,14 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
-  - --filesystem=home
+  # Narrow grants: pick/save common media folders + default output tree.
   - --filesystem=xdg-download
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-pictures
+  - --filesystem=xdg-videos
+  - --filesystem=xdg-music
+  - --filesystem=home/Pvelo:create
   - --env=JAVA_TOOL_OPTIONS=-Djava.awt.headless=false
-
-add-extensions:
-  org.freedesktop.Platform.ffmpeg-full:
-    directory: lib/ffmpeg
-    version: '24.08'
-    add-ld-path: .
 
 modules:
   - name: pvelo

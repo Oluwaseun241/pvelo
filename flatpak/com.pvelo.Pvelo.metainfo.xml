@@ -5,10 +5,17 @@
   <summary>Offline file compression</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>LicenseRef-proprietary</project_license>
+  <developer_name>Pvelo</developer_name>
+  <url type="homepage">https://pvelo.app</url>
+  <url type="contact">mailto:hello@pvelo.app</url>
   <description>
     <p>
       Pvelo compresses images, PDFs, ZIP archives, Office documents, and video
-      entirely on your device. Nothing is uploaded.
+      entirely on your device. Nothing is uploaded to Pvelo servers.
+    </p>
+    <p>
+      Linux builds ship as AppImage and Flatpak. Originals stay untouched;
+      outputs land under ~/Pvelo/output by default.
     </p>
   </description>
   <launchable type="desktop-id">com.pvelo.Pvelo.desktop</launchable>
@@ -19,4 +26,12 @@
     <control>pointing</control>
     <control>keyboard</control>
   </recommends>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-17">
+      <description>
+        <p>First public Linux beta.</p>
+      </description>
+    </release>
+  </releases>
 </component>

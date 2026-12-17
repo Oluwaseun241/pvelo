@@ -13,6 +13,9 @@ expect object PlatformFeatures {
     /** True for phone/tablet-first touch layouts (compact chrome, larger targets). */
     val compactTouchUi: Boolean
 
+    /** Demo-file entry for local smoke tests; hidden in release packages. */
+    val showDemoFiles: Boolean
+
     val videoContainers: List<VideoContainer>
 
     val outputLocationModes: List<OutputLocationMode>

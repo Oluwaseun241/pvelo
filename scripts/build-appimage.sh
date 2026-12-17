@@ -57,13 +57,36 @@ WRAPPER="$OUT_DIR/run-pvelo.sh"
 TOOLS_DIR="$ROOT/tools"
 mkdir -p "$TOOLS_DIR"
 RUNTIME="$TOOLS_DIR/${RUNTIME_ASSET}"
+# Pin: type2-runtime continuous build captured 2025-10-19 (sha256 below).
 RUNTIME_URL="https://github.com/AppImage/type2-runtime/releases/download/continuous/${RUNTIME_ASSET}"
+RUNTIME_SHA256_X86_64="617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
+
+verify_runtime() {
+  local expected=""
+  case "$RUNTIME_ASSET" in
+    runtime-x86_64) expected="$RUNTIME_SHA256_X86_64" ;;
+    *)
+      echo "No pinned checksum for $RUNTIME_ASSET — skipping hash verify" >&2
+      return 0
+      ;;
+  esac
+  local actual
+  actual="$(sha256sum "$RUNTIME" | awk '{print $1}')"
+  if [[ "$actual" != "$expected" ]]; then
+    echo "AppImage runtime checksum mismatch for $RUNTIME" >&2
+    echo "  expected: $expected" >&2
+    echo "  actual:   $actual" >&2
+    echo "Delete $RUNTIME and re-run, or update RUNTIME_SHA256_* in this script." >&2
+    exit 1
+  fi
+}
 
 if [[ ! -s "$RUNTIME" ]]; then
   echo "==> Downloading AppImage type2 runtime"
   wget -q --show-progress -O "$RUNTIME" "$RUNTIME_URL"
   chmod +x "$RUNTIME"
 fi
+verify_runtime
 
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/pvelo-appdir.XXXXXX")"
 SQUASH="$OUT_DIR/Pvelo.squashfs"

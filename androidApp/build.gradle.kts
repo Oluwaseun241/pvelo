@@ -1,23 +1,33 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.composeCompiler)
 }
 
+val versionProps = Properties().apply {
+    rootProject.file("version.properties").inputStream().use { load(it) }
+}
+val appVersionName = versionProps.getProperty("VERSION_NAME", "1.0.0")
+val appVersionCode = versionProps.getProperty("VERSION_CODE", "100").toInt()
+
 android {
     namespace = "com.pvelo"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.pvelo"
+        // Public application id (avoid the short com.pvelo collision surface).
+        applicationId = "com.pvelo.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -26,9 +36,28 @@ android {
         }
     }
 
+    signingConfigs {
+        // Optional release signing via env (CI / local secrets):
+        //   PVELO_STORE_FILE, PVELO_STORE_PASSWORD, PVELO_KEY_ALIAS, PVELO_KEY_PASSWORD
+        val storeFilePath = System.getenv("PVELO_STORE_FILE")
+        if (!storeFilePath.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(storeFilePath)
+                storePassword = System.getenv("PVELO_STORE_PASSWORD")
+                keyAlias = System.getenv("PVELO_KEY_ALIAS")
+                keyPassword = System.getenv("PVELO_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         getByName("release") {
             isMinifyEnabled = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 
