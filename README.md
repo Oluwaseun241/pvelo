@@ -1,12 +1,11 @@
 # Pvelo
 
-Offline-first file compression for **Linux** and **Android**, built with Kotlin
-Multiplatform and Compose Multiplatform.
+Offline-first file compression for **PC and laptop** — Linux, Windows, and macOS —
+built with Kotlin Multiplatform and Compose Multiplatform.
 
-> **Public beta status:** Linux AppImage + Flatpak are the supported desktop
-> channels. Android release packaging is available; Play Store listing is not
-> published yet. iOS / macOS / Windows hosts exist in the tree but are **not**
-> part of this launch.
+> **Focus:** desktop builds first. Android packaging exists in the tree; Play
+> Store listing is not published yet. iOS is experimental and not part of this
+> desktop push.
 
 ## Modules
 
@@ -16,8 +15,8 @@ Multiplatform and Compose Multiplatform.
 | `engines` | Strategy engines (image / PDF / ZIP / video / office) |
 | `data` | SQLDelight history & preferences, in-memory job queue |
 | `shared` | Compose UI + navigation + platform wiring |
+| `desktopApp` | Compose Desktop entry (Linux / Windows / macOS) |
 | `androidApp` | Android entry |
-| `desktopApp` | Compose Desktop entry |
 | `iosApp` | Experimental iOS notes (not shipping) |
 
 Package / application ids: `com.pvelo.*` (Android app id `com.pvelo.app`)
@@ -26,9 +25,11 @@ Version: see [`version.properties`](version.properties) · changelog: [`CHANGELO
 
 ## Prerequisites
 
-- JDK **17 or 21**
-- Android SDK (for `androidApp`)
-- Optional: **ffmpeg** for Desktop video (system install or vendored — see packaging)
+- JDK **17 or 21** with `jpackage` (Temurin recommended)
+- Optional: **ffmpeg** for Desktop video
+- Windows installers: [WiX Toolset 3.x](https://wixtoolset.org/)
+- macOS packages: Xcode Command Line Tools
+- Android SDK only if you build `androidApp`
 
 If Gradle fails on startup with an unsupported JDK version string, set JDK 17 in
 `gradle.properties`:
@@ -37,27 +38,26 @@ If Gradle fails on startup with an unsupported JDK version string, set JDK 17 in
 org.gradle.java.home=/path/to/jdk-17
 ```
 
-## Run
+## Run (any desktop OS)
 
 ```bash
-# Desktop (shows Demo files for local smoke)
+# Linux / macOS
 ./gradlew :desktopApp:run
 
-# Android debug
-./gradlew :androidApp:assembleDebug
-./gradlew :androidApp:installDebug
+# Windows
+gradlew.bat :desktopApp:run
 ```
 
-### Desktop packaging (Linux public beta)
+Package **on the target OS**. A Linux machine cannot emit a Windows `.msi` or
+macOS `.dmg`.
+
+### Linux
 
 ```bash
 # Optional: download static ffmpeg into tools/ffmpeg (bundled into AppImage)
 ./scripts/vendor-ffmpeg.sh
 
-# AppImage
 ./scripts/build-appimage.sh
-
-# Flatpak (host flatpak-builder or Flathub org.flatpak.Builder)
 ./scripts/build-flatpak.sh
 flatpak run com.pvelo.Pvelo
 ```
@@ -71,24 +71,65 @@ If AppImageLauncher fails to register the image:
 APPIMAGELAUNCHER_DISABLE=1 ./desktopApp/build/compose/binaries/main/appimage/Pvelo-x86_64.AppImage
 ```
 
-**ffmpeg resolution:** `PVELO_FFMPEG` → bundled AppImage/`tools/ffmpeg` → Flatpak
-codecs / vendored binary → system `PATH`.
+### Windows
 
-### Android release hooks
+```powershell
+powershell -File scripts/package-windows.ps1
+```
+
+Outputs:
+
+- Unpacked app: `desktopApp\build\compose\binaries\main\app\Pvelo\Pvelo.exe`
+- MSI: `desktopApp\build\compose\binaries\main\msi\`
+- EXE installer: `desktopApp\build\compose\binaries\main\exe\`
+
+Unsigned installers trigger SmartScreen until they are code-signed.
+
+### macOS
 
 ```bash
-# Unsigned/local release assemble (or signed when env keystore is set)
+./scripts/package-macos.sh
+```
+
+Outputs:
+
+- App bundle: `desktopApp/build/compose/binaries/main/app/Pvelo.app`
+- DMG: `desktopApp/build/compose/binaries/main/dmg/`
+
+Build on the Mac you care about: Apple Silicon produces an arm64 app; Intel
+produces x64. Unsigned DMGs are blocked by Gatekeeper until signed and notarized.
+
+`./scripts/package-desktop.sh` dispatches to the macOS script on a Mac, and
+keeps the Linux AppImage path on Linux.
+
+Rebuild Windows/macOS icons after logo changes:
+
+```bash
+./scripts/generate-desktop-icons.sh
+```
+
+**ffmpeg resolution:** `PVELO_FFMPEG` → bundled AppImage/`tools/ffmpeg` → Flatpak
+codecs / vendored binary → system `PATH` (`ffmpeg.exe` on Windows).
+
+GitHub Actions workflow [`.github/workflows/desktop.yml`](.github/workflows/desktop.yml)
+builds Linux, Windows, and macOS desktop artifacts.
+
+### Android (secondary)
+
+```bash
+./gradlew :androidApp:assembleDebug
+./gradlew :androidApp:installDebug
+
 export PVELO_STORE_FILE=/path/to/keystore.jks
 export PVELO_STORE_PASSWORD=…
 export PVELO_KEY_ALIAS=…
 export PVELO_KEY_PASSWORD=…
 ./gradlew :androidApp:assembleRelease
-# Play upload later: :androidApp:bundleRelease
 ```
 
 ## Shell flow
 
-1. **Home** — add files (native picker); Demo files only in debug / `./gradlew :desktopApp:run`
+1. **Home** — add files (native picker; drag & drop on desktop)
 2. **Compress** — presets, optional Measure exact size, type-aware options
 3. **Settings** — theme
 4. **Progress** / **Results** / **History** — local only
@@ -112,5 +153,7 @@ Originals are never modified.
 ## Platform notes
 
 - **Linux** — AppImage + Flatpak (Freedesktop 25.08); drag-and-drop; native pickers
+- **Windows** — MSI / EXE via `jpackage` + WiX; native file dialog
+- **macOS** — `.app` + DMG; native file dialog
 - **Android** — ImageDecoder for HEIC/HEIF/AVIF where the device supports it; Auto Backup disabled
-- **iOS / macOS / Windows** — experimental / not in this public beta
+- **iOS** — experimental / not in this desktop-first push

@@ -32,16 +32,6 @@ actual fun rememberFilePickerLauncher(
                 IosDocumentPickerHolder.active.value = coordinator
                 coordinator.present()
             }
-
-            override fun addDemoFiles() {
-                latestCallback.value(
-                    listOf(
-                        PickedFile("vacation.jpg", "/demo/vacation.jpg", 4_200_000),
-                        PickedFile("report.pdf", "/demo/report.pdf", 2_800_000),
-                        PickedFile("archive.zip", "/demo/archive.zip", 12_000_000),
-                    ),
-                )
-            }
         }
     }
 }

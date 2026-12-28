@@ -42,7 +42,7 @@ Linux CI cannot build the iOS target; use a Mac for `iosArm64` / simulator binar
 
 ## File picking
 
-`shared` iOS uses **UIDocumentPicker** (import/copy) for **Add files**. Selected documents are copied under the app temp `pvelo-imports/` folder before compression. **Demo files** remains available for shell testing without the picker.
+`shared` iOS uses **UIDocumentPicker** (import/copy) for **Add files**. Selected documents are copied under the app temp `pvelo-imports/` folder before compression.
 
 ## Codecs (iosMain)
 

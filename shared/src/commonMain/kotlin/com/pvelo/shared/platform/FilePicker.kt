@@ -12,7 +12,6 @@ data class PickedFile(
 
 /**
  * Platform file picker. Invoking [launch] opens the native picker when available.
- * On platforms without a picker hook, use [addDemoFiles] for shell testing.
  */
 @Composable
 expect fun rememberFilePickerLauncher(
@@ -22,7 +21,6 @@ expect fun rememberFilePickerLauncher(
 
 interface FilePickerLauncher {
     fun launch()
-    fun addDemoFiles()
 }
 
 fun PickedFile.toCompressibleHint(): Pair<String, String?> = displayName to mimeType

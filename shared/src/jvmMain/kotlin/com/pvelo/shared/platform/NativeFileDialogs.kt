@@ -43,6 +43,7 @@ internal object NativeFileDialogs {
         return when {
             os.contains("linux") -> openLinux(startDir)
             os.contains("mac") -> openMac(startDir)
+            os.contains("win") -> openWindows(startDir)
             else -> Outcome.Unavailable
         }
     }
@@ -91,6 +92,32 @@ internal object NativeFileDialogs {
         return outcomeFromProcess(command)
     }
 
+    private fun openWindows(startDir: File): Outcome {
+        val powershell = when {
+            commandExists("powershell.exe") -> "powershell.exe"
+            commandExists("powershell") -> "powershell"
+            else -> return Outcome.Unavailable
+        }
+        val patterns = extensions.joinToString(";") { ext -> "*.$ext;*.${ext.uppercase()}" }
+        val initialDir = startDir.absolutePath.replace("'", "''")
+        val script = """
+            Add-Type -AssemblyName System.Windows.Forms
+            [System.Windows.Forms.Application]::EnableVisualStyles()
+            ${'$'}dialog = New-Object System.Windows.Forms.OpenFileDialog
+            ${'$'}dialog.Title = 'Select files to compress'
+            ${'$'}dialog.Multiselect = ${'$'}true
+            ${'$'}dialog.InitialDirectory = '$initialDir'
+            ${'$'}dialog.Filter = 'Compressible files|$patterns|All files|*.*'
+            if (${'$'}dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+              ${'$'}dialog.FileNames -join [Environment]::NewLine
+            }
+        """.trimIndent()
+        return outcomeFromProcess(
+            listOf(powershell, "-NoProfile", "-STA", "-Command", script),
+            emptyMeansCancelled = true,
+        )
+    }
+
     private fun openMac(startDir: File): Outcome {
         if (!commandExists("osascript")) return Outcome.Unavailable
         val script = """
@@ -110,8 +137,21 @@ internal object NativeFileDialogs {
 
     private fun commandExists(name: String): Boolean {
         val path = System.getenv("PATH").orEmpty().split(File.pathSeparator)
-        return path.any { dir -> File(dir, name).canExecute() }
+        val names = if (isWindows() && !name.endsWith(".exe", ignoreCase = true)) {
+            listOf("$name.exe", name)
+        } else {
+            listOf(name)
+        }
+        return path.any { dir ->
+            names.any { nameOnDisk ->
+                val file = File(dir, nameOnDisk)
+                file.isFile && (file.canExecute() || isWindows())
+            }
+        }
     }
+
+    private fun isWindows(): Boolean =
+        System.getProperty("os.name").orEmpty().contains("win", ignoreCase = true)
 
     private fun outcomeFromProcess(
         command: List<String>,
@@ -121,7 +161,7 @@ internal object NativeFileDialogs {
             val process = ProcessBuilder(command)
                 .redirectErrorStream(true)
                 .start()
-            val finished = process.waitFor(120, TimeUnit.SECONDS)
+            val finished = process.waitFor(10, TimeUnit.MINUTES)
             if (!finished) {
                 process.destroyForcibly()
                 return Outcome.Cancelled

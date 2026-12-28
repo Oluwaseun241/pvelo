@@ -30,10 +30,10 @@ compose.desktop {
     application {
         mainClass = "com.pvelo.desktop.MainKt"
         nativeDistributions {
-            // Deb/Msi/Dmg require a jpackage that supports those types on the build JDK.
+            // Deb/Msi/Exe/Dmg require a jpackage that supports those types on the build JDK.
             // createDistributable / packageUberJar always work; packageDeb may fail on some Temurin builds.
-            // Public beta ships Linux AppImage/Flatpak; other formats are experimental.
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            // Package on the target OS: Linux AppImage/Flatpak, Windows MSI/EXE, macOS DMG.
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = "Pvelo"
             packageVersion = appVersionName
             description = "Offline file compression"
@@ -61,21 +61,19 @@ compose.desktop {
             windows {
                 menuGroup = "Pvelo"
                 upgradeUuid = "8c2f0d3e-6a41-4f9b-9d2a-1b7e5c4a90f2"
-                iconFile.set(project.file("icons/pvelo.png"))
+                shortcut = true
+                menu = true
+                dirChooser = true
+                perUserInstall = true
+                iconFile.set(project.file("icons/pvelo.ico"))
             }
 
             macOS {
                 bundleID = "com.pvelo.desktop"
                 appCategory = "public.app-category.utilities"
-                iconFile.set(project.file("icons/pvelo.png"))
+                dockName = "Pvelo"
+                iconFile.set(project.file("icons/pvelo.icns"))
             }
         }
-    }
-}
-
-// Local `run` keeps Demo files; packaged AppImage/Flatpak omit -Dpvelo.showDemo.
-afterEvaluate {
-    tasks.named<JavaExec>("run") {
-        systemProperty("pvelo.showDemo", "true")
     }
 }

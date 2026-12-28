@@ -5,6 +5,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+case "$(uname -s)" in
+  Darwin)
+    exec "$ROOT/scripts/package-macos.sh" "$@"
+    ;;
+  MINGW*|MSYS*|CYGWIN*)
+    echo "On Windows run: powershell -File scripts/package-windows.ps1" >&2
+    exit 1
+    ;;
+esac
+
 export JAVA_HOME="${JAVA_HOME:-$HOME/.gradle/jdks/eclipse_adoptium-17-amd64-linux.2}"
 if [[ ! -x "$JAVA_HOME/bin/java" ]]; then
   echo "Set JAVA_HOME to a JDK 17+ install before packaging." >&2

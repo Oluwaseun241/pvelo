@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Windows MSI/EXE and macOS DMG packaging scripts
+- Desktop icons for Windows (`.ico`) and macOS (`.icns`)
+- GitHub Actions workflow for Linux, Windows, and macOS desktop builds
+- Native Windows file picker; `ffmpeg.exe` lookup on Windows
+
+### Removed
+- Demo-file import shortcut. Home now uses the native picker (and drag-and-drop on desktop).
+
 ## 1.0.0 — 2026-12-17
 
 First public Linux beta (AppImage + Flatpak) with Android debug/release packaging hooks.

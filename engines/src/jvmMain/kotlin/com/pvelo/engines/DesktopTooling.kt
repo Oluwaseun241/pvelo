@@ -19,15 +19,16 @@ internal object DesktopTooling {
             ?: resolveTool("convert", envKey = "PVELO_CONVERT")
 
     fun ffmpegMissingMessage(): String =
-        "ffmpeg not found. Install it (Fedora: sudo dnf install ffmpeg), " +
+        "ffmpeg not found. Install it (Fedora: sudo dnf install ffmpeg; " +
+            "macOS: brew install ffmpeg; Windows: winget install ffmpeg), " +
             "vendor it with ./scripts/vendor-ffmpeg.sh before packaging, " +
             "or set PVELO_FFMPEG to the binary path."
 
     private fun resolveTool(name: String, envKey: String): String? {
         System.getenv(envKey)?.trim()?.takeIf { it.isNotEmpty() }?.let { path ->
-            if (File(path).canExecute()) return path
+            runnableFile(File(path))?.let { return it.absolutePath }
         }
-        bundledCandidates(name).firstOrNull { it.canExecute() }?.let { return it.absolutePath }
+        bundledCandidates(name).firstNotNullOfOrNull(::runnableFile)?.let { return it.absolutePath }
         return pathLookup(name)
     }
 
@@ -48,24 +49,47 @@ internal object DesktopTooling {
 
         val out = mutableListOf<File>()
         for (root in roots) {
-            out += File(root, name)
-            out += File(root, "bin/$name")
-            out += File(root, "usr/bin/$name")
-            out += File(root, "runtime/$name")
-            out += File(root, "lib/runtime/$name")
-            out += File(root, "tools/ffmpeg/$name")
+            for (candidate in executableNames(name)) {
+                out += File(root, candidate)
+                out += File(root, "bin/$candidate")
+                out += File(root, "usr/bin/$candidate")
+                out += File(root, "runtime/$candidate")
+                out += File(root, "lib/runtime/$candidate")
+                out += File(root, "tools/ffmpeg/$candidate")
+            }
         }
         // Repo-relative vendor path when running from source.
-        out += File("tools/ffmpeg/$name")
-        out += File("../tools/ffmpeg/$name")
+        for (candidate in executableNames(name)) {
+            out += File("tools/ffmpeg/$candidate")
+            out += File("../tools/ffmpeg/$candidate")
+        }
         return out
     }
 
     private fun pathLookup(name: String): String? {
         val path = System.getenv("PATH").orEmpty().split(File.pathSeparator)
         return path.asSequence()
-            .map { File(it, name) }
-            .firstOrNull { it.canExecute() }
+            .flatMap { dir -> executableNames(name).asSequence().map { File(dir, it) } }
+            .mapNotNull(::runnableFile)
+            .firstOrNull()
             ?.absolutePath
     }
+
+    private fun executableNames(name: String): List<String> =
+        if (isWindows() && !name.endsWith(".exe", ignoreCase = true)) {
+            listOf("$name.exe", name)
+        } else {
+            listOf(name)
+        }
+
+    private fun runnableFile(file: File): File? {
+        if (!file.isFile) return null
+        if (file.canExecute()) return file
+        // Some Windows JDKs report canExecute=false for .exe files that still run.
+        if (isWindows() && file.extension.equals("exe", ignoreCase = true)) return file
+        return null
+    }
+
+    private fun isWindows(): Boolean =
+        System.getProperty("os.name").orEmpty().contains("win", ignoreCase = true)
 }

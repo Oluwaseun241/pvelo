@@ -7,13 +7,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import com.formdev.flatlaf.FlatLightLaf
 import com.pvelo.data.db.DriverFactory
-import java.awt.Color
-import java.awt.image.BufferedImage
 import java.io.File
-import java.io.FileOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
-import javax.imageio.ImageIO
 import javax.swing.JFileChooser
 import javax.swing.UIManager
 import javax.swing.filechooser.FileNameExtensionFilter
@@ -53,10 +47,6 @@ actual fun rememberFilePickerLauncher(
                         latestCallback(picked)
                     }
                 }
-            }
-
-            override fun addDemoFiles() {
-                latestCallback(createDesktopDemoFiles())
             }
         }
     }
@@ -121,82 +111,4 @@ private fun openSwingFileChooser(): List<File> {
     val result = chooser.showOpenDialog(null)
     if (result != JFileChooser.APPROVE_OPTION) return emptyList()
     return chooser.selectedFiles.filter { it.isFile }.toList()
-}
-
-private fun createDesktopDemoFiles(): List<PickedFile> {
-    val dir = File(System.getProperty("java.io.tmpdir"), "pvelo-demo").apply { mkdirs() }
-    val image = File(dir, "vacation.jpg")
-    if (!image.exists() || image.length() == 0L) {
-        val buffered = BufferedImage(1200, 800, BufferedImage.TYPE_INT_RGB)
-        val g = buffered.createGraphics()
-        g.color = Color(12, 24, 38)
-        g.fillRect(0, 0, 1200, 800)
-        g.color = Color(43, 214, 123)
-        g.font = g.font.deriveFont(48f)
-        g.drawString("Pvelo demo", 80, 420)
-        g.dispose()
-        ImageIO.write(buffered, "jpg", image)
-    }
-    val pdf = File(dir, "report.pdf")
-    if (!pdf.exists() || pdf.length() == 0L) {
-        createDemoPdf(pdf, image)
-    }
-    val zip = File(dir, "archive.zip")
-    if (!zip.exists() || zip.length() == 0L) {
-        ZipOutputStream(FileOutputStream(zip)).use { zos ->
-            repeat(3) { index ->
-                zos.putNextEntry(ZipEntry("note-$index.txt"))
-                zos.write("Pvelo demo payload $index\n".repeat(200).toByteArray())
-                zos.closeEntry()
-            }
-        }
-    }
-    val video = File(dir, "clip.mp4")
-    if (!video.exists() || video.length() == 0L) {
-        createDemoVideo(video)
-    }
-    return buildList {
-        add(PickedFile("vacation.jpg", image.absolutePath, image.length(), "image/jpeg"))
-        add(PickedFile("report.pdf", pdf.absolutePath, pdf.length(), "application/pdf"))
-        add(PickedFile("archive.zip", zip.absolutePath, zip.length(), "application/zip"))
-        if (video.exists() && video.length() > 0L) {
-            add(PickedFile("clip.mp4", video.absolutePath, video.length(), "video/mp4"))
-        }
-    }
-}
-
-private fun createDemoPdf(target: File, imageFile: File) {
-    org.apache.pdfbox.pdmodel.PDDocument().use { document ->
-        val page = org.apache.pdfbox.pdmodel.PDPage()
-        document.addPage(page)
-        val buffered = ImageIO.read(imageFile) ?: BufferedImage(800, 600, BufferedImage.TYPE_INT_RGB)
-        val pdImage = org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(document, buffered, 0.92f)
-        org.apache.pdfbox.pdmodel.PDPageContentStream(document, page).use { content ->
-            content.drawImage(pdImage, 36f, 200f, 540f, 360f)
-        }
-        document.save(target)
-    }
-}
-
-private fun createDemoVideo(target: File) {
-    // Requires system ffmpeg; pick an encoder available on this distro.
-    runCatching {
-        val listed = ProcessBuilder("ffmpeg", "-hide_banner", "-encoders")
-            .redirectErrorStream(true).start()
-            .inputStream.bufferedReader().readText()
-        val encoder = when {
-            listed.contains("libx264") -> "libx264"
-            listed.contains("libopenh264") -> "libopenh264"
-            else -> return
-        }
-        ProcessBuilder(
-            "ffmpeg",
-            "-y",
-            "-f", "lavfi",
-            "-i", "color=c=0x0C1826:s=640x360:d=2",
-            "-c:v", encoder,
-            "-pix_fmt", "yuv420p",
-            target.absolutePath,
-        ).redirectErrorStream(true).start().waitFor()
-    }
 }
