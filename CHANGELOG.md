@@ -8,6 +8,9 @@
 - GitHub Actions workflow for Linux, Windows, and macOS desktop builds
 - Native Windows file picker; `ffmpeg.exe` lookup on Windows
 
+### Fixed
+- Desktop CI Android SDK setup (`setup-android@v4`; the removed `tools` package is no longer requested)
+
 ### Removed
 - Demo-file import shortcut. Home now uses the native picker (and drag-and-drop on desktop).
 
