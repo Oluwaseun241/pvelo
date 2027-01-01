@@ -82,14 +82,30 @@ jobs:
         shell: bash
         run: ./gradlew :desktopApp:packageDmg --no-daemon
 
-      - name: Upload desktop artifacts
+      - name: Upload Linux artifacts
+        if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
-          name: pvelo-${{ matrix.name }}
-          if-no-files-found: warn
+          name: pvelo-Linux
+          if-no-files-found: error
           path: |
             desktopApp/build/compose/binaries/main/app/**
             desktopApp/build/compose/binaries/main/deb/*.deb
+
+      - name: Upload Windows artifacts
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pvelo-Windows
+          if-no-files-found: error
+          path: |
             desktopApp/build/compose/binaries/main/msi/*.msi
             desktopApp/build/compose/binaries/main/exe/*.exe
-            desktopApp/build/compose/binaries/main/dmg/*.dmg
+
+      - name: Upload macOS artifacts
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pvelo-macOS
+          if-no-files-found: error
+          path: desktopApp/build/compose/binaries/main/dmg/*.dmg

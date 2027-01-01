@@ -8,11 +8,16 @@
 - GitHub Actions workflow for Linux, Windows, and macOS desktop builds
 - Native Windows file picker; `ffmpeg.exe` lookup on Windows
 
+### Changed
+- Desktop packages keep only the current OS/CPU `sqlite-jdbc` native library
+- GitHub Actions desktop artifacts ship the Linux app, Windows MSI/EXE, and macOS DMG without duplicate unpacked copies
+
 ### Fixed
 - Desktop CI Android SDK setup (`setup-android@v4`; the removed `tools` package is no longer requested)
 
 ### Removed
 - Demo-file import shortcut. Home now uses the native picker (and drag-and-drop on desktop).
+- Unused Compose Material 2 (`material-desktop`) from desktop packages
 
 ## 1.0.0 — 2026-12-17
 

@@ -112,7 +112,8 @@ Rebuild Windows/macOS icons after logo changes:
 codecs / vendored binary → system `PATH` (`ffmpeg.exe` on Windows).
 
 GitHub Actions workflow [`.github/workflows/desktop.yml`](.github/workflows/desktop.yml)
-builds Linux, Windows, and macOS desktop artifacts.
+builds Linux, Windows, and macOS desktop artifacts: the unpacked Linux app
+(plus `.deb` when packaging succeeds), Windows MSI/EXE installers, and a macOS DMG.
 
 ### Android (secondary)
 
