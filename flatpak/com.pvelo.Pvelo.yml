@@ -17,7 +17,8 @@ command: pvelo
 
 finish-args:
   - --share=ipc
-  - --socket=fallback-x11
+  # Compose Desktop/AWT still opens an X11 display even on Wayland sessions.
+  - --socket=x11
   - --socket=wayland
   - --device=dri
   # Narrow grants: pick/save common media folders + default output tree.

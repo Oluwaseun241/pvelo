@@ -23,6 +23,20 @@ Package / application ids: `com.pvelo.*` (Android app id `com.pvelo.app`)
 
 Version: see [`version.properties`](version.properties) · changelog: [`CHANGELOG.md`](CHANGELOG.md)
 
+## Download
+
+Get the desktop builds from [GitHub Releases](https://github.com/Oluwaseun241/pvelo/releases):
+
+| OS | File |
+|----|------|
+| Linux | `Pvelo-1.0.0-linux-x86_64.AppImage` or `pvelo_1.0.0-1_amd64.deb` |
+| Windows | `Pvelo-1.0.0.msi` or `Pvelo-1.0.0.exe` |
+| macOS | `Pvelo-1.0.0.dmg` |
+
+Linux AppImage: `chmod +x Pvelo-1.0.0-linux-x86_64.AppImage` then run it.  
+Windows and macOS builds are unsigned, so SmartScreen / Gatekeeper may warn until the apps are signed.  
+Video compression needs [ffmpeg](https://ffmpeg.org/) installed on the machine.
+
 ## Prerequisites
 
 - JDK **17 or 21** with `jpackage` (Temurin recommended)

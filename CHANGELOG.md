@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- GitHub Releases downloads for Linux, Windows, and macOS desktop builds
 - Windows MSI/EXE and macOS DMG packaging scripts
 - Desktop icons for Windows (`.ico`) and macOS (`.icns`)
 - GitHub Actions workflow for Linux, Windows, and macOS desktop builds
@@ -14,6 +15,7 @@
 
 ### Fixed
 - Desktop CI Android SDK setup (`setup-android@v4`; the removed `tools` package is no longer requested)
+- Flatpak now grants X11 so the Compose Desktop window can open on Wayland sessions
 
 ### Removed
 - Demo-file import shortcut. Home now uses the native picker (and drag-and-drop on desktop).
